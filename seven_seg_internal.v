@@ -6,8 +6,8 @@ module seven_seg_internal #(
     input  wire       clk,
     input  wire       clk_1khz,
     input  wire       rst,
-    input  wire [4:0] left_val,        // P2 total (or card 1 on first draw)
-    input  wire [4:0] right_val,       // P1 total (or card 2 on first draw)
+    input  wire [5:0] left_val,        // P2 total (or card 1 on first draw)
+    input  wire [5:0] right_val,       // P1 total (or card 2 on first draw)
     input  wire       first_draw_view, // Show both cards as 01..13 when 1
     input  wire       show_left,
     input  wire       show_right,
@@ -40,10 +40,14 @@ module seven_seg_internal #(
         end
     end
 
-    wire [3:0] left_tens  = first_draw_view ? (left_val / 5'd10)  : (left_val / 5'd10);
-    wire [3:0] left_ones  = first_draw_view ? (left_val % 5'd10)  : (left_val % 5'd10);
-    wire [3:0] right_tens = first_draw_view ? (right_val / 5'd10) : (right_val / 5'd10);
-    wire [3:0] right_ones = first_draw_view ? (right_val % 5'd10) : (right_val % 5'd10);
+//    wire [3:0] left_tens  = first_draw_view ? (left_val / 5'd10)  : (left_val / 5'd10);
+//    wire [3:0] left_ones  = first_draw_view ? (left_val % 5'd10)  : (left_val % 5'd10);
+//    wire [3:0] right_tens = first_draw_view ? (right_val / 5'd10) : (right_val / 5'd10);
+//    wire [3:0] right_ones = first_draw_view ? (right_val % 5'd10) : (right_val % 5'd10);
+    wire [3:0] left_tens  = left_val / 6'd10;
+    wire [3:0] left_ones  = left_val % 6'd10;
+    wire [3:0] right_tens = right_val / 6'd10;
+    wire [3:0] right_ones = right_val % 6'd10;
 
     wire left_visible  = !blank_all && show_left  && (!flash_left  || blink_on);
     wire right_visible = !blank_all && show_right && (!flash_right || blink_on);

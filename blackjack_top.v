@@ -45,8 +45,8 @@ module blackjack_top (
     wire [3:0]  card_b_points = card_b_is_ace ? 4'd0 : ((raw_card_b >= 4'd10) ? 4'd10 : raw_card_b);
 
     wire [3:0]  active_ace_leds;
-    wire [4:0]  p1_display_total;
-    wire [4:0]  p2_display_total;
+    wire [5:0]  p1_display_total;
+    wire [5:0]  p2_display_total;
     wire        p1_turn;
     wire        p2_turn;
     wire        first_draw_view;

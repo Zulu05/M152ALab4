@@ -15,8 +15,8 @@ module blackjack_fsm #(
     input  wire [3:0] sw,
     output reg  [5:0] deck_idx,
     output reg  [3:0] active_ace_leds,
-    output wire [4:0] p1_display_total,
-    output wire [4:0] p2_display_total,
+    output wire [5:0] p1_display_total,
+    output wire [5:0] p2_display_total,
     output wire       p1_turn,
     output wire       p2_turn,
     output wire       first_draw_view,
@@ -44,14 +44,14 @@ module blackjack_fsm #(
     reg [27:0] pause_cnt;
 
     // Independent state for Player 1 and Player 2
-    reg [4:0]  p1_base_total, p2_base_total;
+    reg [5:0]  p1_base_total, p2_base_total;
     reg [3:0]  p1_ace_mask, p2_ace_mask;
     reg [3:0]  p1_first_c1, p1_first_c2;
     reg [3:0]  p2_first_c1, p2_first_c2;
     reg        p1_first_done, p2_first_done;
     reg        p1_viewing_pair, p2_viewing_pair;
     reg        p1_locked, p2_locked;
-    reg [4:0]  p1_locked_total, p2_locked_total;
+    reg [5:0]  p1_locked_total, p2_locked_total;
 
     // Ace value helper: sw[k] == 0 -> +1, sw[k] == 1 -> +11
     function [5:0] calc_ace_points;
@@ -95,14 +95,17 @@ module blackjack_fsm #(
     wire [5:0] p1_ace_pts = calc_ace_points(p1_ace_mask, sw);
     wire [5:0] p2_ace_pts = calc_ace_points(p2_ace_mask, sw);
 
-    wire [4:0] p1_live_total = p1_base_total + p1_ace_pts[4:0];
-    wire [4:0] p2_live_total = p2_base_total + p2_ace_pts[4:0];
+//    wire [4:0] p1_live_total = p1_base_total + p1_ace_pts[4:0];
+//    wire [4:0] p2_live_total = p2_base_total + p2_ace_pts[4:0];
+    wire [5:0] p1_live_total = p1_base_total + p1_ace_pts;
+    wire [5:0] p2_live_total = p2_base_total + p2_ace_pts;
 
-    wire [4:0] p1_cur_total = p1_locked ? p1_locked_total : p1_live_total;
-    wire [4:0] p2_cur_total = p2_locked ? p2_locked_total : p2_live_total;
+    wire [5:0] p1_cur_total = p1_locked ? p1_locked_total : p1_live_total;
+    wire [5:0] p2_cur_total = p2_locked ? p2_locked_total : p2_live_total;
 
     // During first-draw pair display, left 2 digits = card 1, right 2 digits = card 2
-    assign p1_display_total = p1_viewing_pair ? {1'b0, p1_first_c2} : p1_cur_total;
+//    assign p1_display_total = p1_viewing_pair ? {1'b0, p1_first_c2} : p1_cur_total;
+    assign p1_display_total = p1_viewing_pair ? {1'b0, p1_first_c2} : (p2_viewing_pair ? {1'b0, p2_first_c2} : p1_cur_total);
     assign p2_display_total = p1_viewing_pair ? {1'b0, p1_first_c1} :
                               (p2_viewing_pair ? {1'b0, p2_first_c1} : p2_cur_total);
 
@@ -114,15 +117,17 @@ module blackjack_fsm #(
     assign game_over       = (state == S_GAME_OVER);
 
     // Before game over, show only active player's side (except during first-draw pair view)
-    assign show_p1_half = (state == S_GAME_OVER) ||
-                          ((state == S_P1_TURN) && !p1_viewing_pair);
-    assign show_p2_half = (state == S_GAME_OVER) ||
-                          ((state == S_P1_TURN) && p1_viewing_pair) ||
-                          ((state == S_P2_TURN));
+//    assign show_p1_half = (state == S_GAME_OVER) ||
+//                          ((state == S_P1_TURN) && !p1_viewing_pair);
+//    assign show_p2_half = (state == S_GAME_OVER) ||
+//                          ((state == S_P1_TURN) && p1_viewing_pair) ||
+//                          ((state == S_P2_TURN));
+    assign show_p1_half = (state == S_GAME_OVER) ||first_draw_view ||((state == S_P1_TURN) && !p1_viewing_pair);
+    assign show_p2_half = (state == S_GAME_OVER) || first_draw_view ||((state == S_P2_TURN) && !p2_viewing_pair);                   
 
     // Winner / tie detection at game over (<= 21 beats > 21; higher <= 21 wins; equal = tie)
-    wire p1_bust = (p1_locked_total > 5'd21);
-    wire p2_bust = (p2_locked_total > 5'd21);
+    wire p1_bust = (p1_locked_total > 6'd21);
+    wire p2_bust = (p2_locked_total > 6'd21);
     wire p1_wins = game_over && !p1_bust && (p2_bust || (p1_locked_total > p2_locked_total));
     wire p2_wins = game_over && !p2_bust && (p1_bust || (p2_locked_total > p1_locked_total));
     wire is_tie  = game_over && !p1_wins && !p2_wins;
@@ -174,11 +179,11 @@ module blackjack_fsm #(
     always @(posedge clk) begin
         if (rst) begin
             state           <= S_SHUFFLE;
-            next_state      <= S_SHUFFLE;
+//            next_state      <= S_SHUFFLE;
             pause_cnt       <= 28'd0;
             deck_idx        <= 6'd0;
-            p1_base_total   <= 5'd0;
-            p2_base_total   <= 5'd0;
+            p1_base_total   <= 6'd0;
+            p2_base_total   <= 6'd0;
             p1_ace_mask     <= 4'b0000;
             p2_ace_mask     <= 4'b0000;
             p1_first_c1     <= 4'd0;
@@ -216,7 +221,7 @@ module blackjack_fsm #(
                             p1_first_done   <= 1'b1;
                             p1_viewing_pair <= 1'b1;
                             pmod_card_val   <= raw_card_b;
-                            pmod_blank      <= 1'b0;
+                            pmod_blank      <= 1'b1;
                             deck_idx        <= advance_deck(deck_idx, 6'd2);
 
                             // Accumulate both cards' points/aces into P1 hand
@@ -239,7 +244,7 @@ module blackjack_fsm #(
                             if (card_a_is_ace) begin
                                 p1_ace_mask <= add_ace_bit(p1_ace_mask);
                             end else begin
-                                p1_base_total <= p1_base_total + {1'b0, card_a_points};
+                                p1_base_total <= p1_base_total + {2'b00, card_a_points};
                             end
                         end
                     end else if (stand_pulse) begin
@@ -271,7 +276,7 @@ module blackjack_fsm #(
                             p2_first_done   <= 1'b1;
                             p2_viewing_pair <= 1'b1;
                             pmod_card_val   <= raw_card_b;
-                            pmod_blank      <= 1'b0;
+                            pmod_blank      <= 1'b1;
                             deck_idx        <= advance_deck(deck_idx, 6'd2);
 
                             p2_base_total <= p2_base_total +
@@ -292,7 +297,7 @@ module blackjack_fsm #(
                             if (card_a_is_ace) begin
                                 p2_ace_mask <= add_ace_bit(p2_ace_mask);
                             end else begin
-                                p2_base_total <= p2_base_total + {1'b0, card_a_points};
+                                p2_base_total <= p2_base_total + {2'b00, card_a_points};
                             end
                         end
                     end else if (stand_pulse) begin

@@ -25,13 +25,17 @@ module card_shuffler (
     integer k;
 
     // 1. Free-running 16-bit LFSR for pseudo-randomness
-    always @(posedge clk or posedge rst) begin
-        if (rst) begin
-            lfsr <= 16'hACE1; // Non-zero seed
-        end else begin
-            lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
-        end
+    initial lfsr = 16'hACE1;
+    always @(posedge clk) begin
+        lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
     end
+//    always @(posedge clk or posedge rst) begin
+//        if (rst) begin
+//            lfsr <= 16'hACE1; // Non-zero seed
+//        end else begin
+//            lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
+//        end
+//    end
 
     // 2. Fisher-Yates Shuffle State Machine
     always @(posedge clk or posedge rst) begin
@@ -68,13 +72,24 @@ module card_shuffler (
                     end
                 end
 
+//                DONE: begin
+//                    done <= 1'b1;
+//                    if (!start) begin
+//                        state <= IDLE;
+//                    end
+//                end
                 DONE: begin
                     done <= 1'b1;
-                    if (!start) begin
-                        state <= IDLE;
+                    if (start) begin
+                        for (k = 0; k < 52; k = k + 1) begin
+                            deck[k] <= (k % 13) + 4'd1;
+                        end
+                        i     <= 6'd51;
+                        done  <= 1'b0;
+                        state <= SHUFFLE;
                     end
                 end
-                
+                            
                 default: state <= IDLE;
             endcase
         end

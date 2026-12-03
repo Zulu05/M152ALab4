@@ -19,7 +19,9 @@ module blackjack_top (
     output wire       pmod_cat,
 
     // PMOD 3 / JXADC top row: speaker
-    output wire       audio_out
+    output wire       audio_out,
+    output wire       amp_gain,
+    output wire       amp_sd
 );
 
     wire        rst;
@@ -134,6 +136,9 @@ module blackjack_top (
     assign LEDs[3:0] = active_ace_leds;
     assign LEDs[4]   = p1_turn;
     assign LEDs[5]   = p2_turn;
+    
+    assign amp_gain = 1'b1;
+    assign amp_sd   = 1'b1; // 1 = amplifier enabled
 
     seven_seg_internal disp_internal (
         .clk(clk),

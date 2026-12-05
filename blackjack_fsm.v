@@ -43,7 +43,7 @@ module blackjack_fsm #(
     reg [2:0]  state, next_state;
     reg [27:0] pause_cnt;
 
-    // Independent state for Player 1 and Player 2
+    
     reg [5:0]  p1_base_total, p2_base_total;
     reg [3:0]  p1_ace_mask, p2_ace_mask;
     reg [3:0]  p1_first_c1, p1_first_c2;
@@ -53,7 +53,7 @@ module blackjack_fsm #(
     reg        p1_locked, p2_locked;
     reg [5:0]  p1_locked_total, p2_locked_total;
 
-    // Ace value helper: sw[k] == 0 -> +1, sw[k] == 1 -> +11
+    
     function [5:0] calc_ace_points;
         input [3:0] mask;
         input [3:0] switches;
@@ -95,16 +95,12 @@ module blackjack_fsm #(
     wire [5:0] p1_ace_pts = calc_ace_points(p1_ace_mask, sw);
     wire [5:0] p2_ace_pts = calc_ace_points(p2_ace_mask, sw);
 
-//    wire [4:0] p1_live_total = p1_base_total + p1_ace_pts[4:0];
-//    wire [4:0] p2_live_total = p2_base_total + p2_ace_pts[4:0];
     wire [5:0] p1_live_total = p1_base_total + p1_ace_pts;
     wire [5:0] p2_live_total = p2_base_total + p2_ace_pts;
 
     wire [5:0] p1_cur_total = p1_locked ? p1_locked_total : p1_live_total;
     wire [5:0] p2_cur_total = p2_locked ? p2_locked_total : p2_live_total;
 
-    // During first-draw pair display, left 2 digits = card 1, right 2 digits = card 2
-//    assign p1_display_total = p1_viewing_pair ? {1'b0, p1_first_c2} : p1_cur_total;
     assign p1_display_total = p1_viewing_pair ? {1'b0, p1_first_c2} : (p2_viewing_pair ? {1'b0, p2_first_c2} : p1_cur_total);
     assign p2_display_total = p1_viewing_pair ? {1'b0, p1_first_c1} :
                               (p2_viewing_pair ? {1'b0, p2_first_c1} : p2_cur_total);
@@ -116,16 +112,9 @@ module blackjack_fsm #(
     assign blank_all       = (state == S_SHUFFLE) || (state == S_P1_STAY_PAUSE);
     assign game_over       = (state == S_GAME_OVER);
 
-    // Before game over, show only active player's side (except during first-draw pair view)
-//    assign show_p1_half = (state == S_GAME_OVER) ||
-//                          ((state == S_P1_TURN) && !p1_viewing_pair);
-//    assign show_p2_half = (state == S_GAME_OVER) ||
-//                          ((state == S_P1_TURN) && p1_viewing_pair) ||
-//                          ((state == S_P2_TURN));
     assign show_p1_half = (state == S_GAME_OVER) ||first_draw_view ||((state == S_P1_TURN) && !p1_viewing_pair);
     assign show_p2_half = (state == S_GAME_OVER) || first_draw_view ||((state == S_P2_TURN) && !p2_viewing_pair);                   
 
-    // Winner / tie detection at game over (<= 21 beats > 21; higher <= 21 wins; equal = tie)
     wire p1_bust = (p1_locked_total > 6'd21);
     wire p2_bust = (p2_locked_total > 6'd21);
     wire p1_wins = game_over && !p1_bust && (p2_bust || (p1_locked_total > p2_locked_total));
@@ -135,7 +124,6 @@ module blackjack_fsm #(
     assign flash_p1 = p1_wins || is_tie;
     assign flash_p2 = p2_wins || is_tie;
 
-    // Active LEDs show current player's aces
     always @(*) begin
         if (state == S_P2_TURN)
             active_ace_leds = p2_ace_mask;
@@ -143,7 +131,6 @@ module blackjack_fsm #(
             active_ace_leds = p1_ace_mask;
     end
 
-    // Next-state logic
     always @(*) begin
         next_state = state;
         case (state)
@@ -175,11 +162,9 @@ module blackjack_fsm #(
         endcase
     end
 
-    // Sequential state, card draw, ace, sound, and pause logic
     always @(posedge clk) begin
         if (rst) begin
             state           <= S_SHUFFLE;
-//            next_state      <= S_SHUFFLE;
             pause_cnt       <= 28'd0;
             deck_idx        <= 6'd0;
             p1_base_total   <= 6'd0;
@@ -215,7 +200,6 @@ module blackjack_fsm #(
                 S_P1_TURN: begin
                     if (hit_pulse) begin
                         if (!p1_first_done) begin
-                            // First draw: draw two cards and display both across full board
                             p1_first_c1     <= raw_card_a;
                             p1_first_c2     <= raw_card_b;
                             p1_first_done   <= 1'b1;
@@ -224,7 +208,6 @@ module blackjack_fsm #(
                             pmod_blank      <= 1'b1;
                             deck_idx        <= advance_deck(deck_idx, 6'd2);
 
-                            // Accumulate both cards' points/aces into P1 hand
                             p1_base_total <= p1_base_total +
                                              (card_a_is_ace ? 5'd0 : {1'b0, card_a_points}) +
                                              (card_b_is_ace ? 5'd0 : {1'b0, card_b_points});
@@ -235,7 +218,6 @@ module blackjack_fsm #(
                                 default: ;
                             endcase
                         end else begin
-                            // Subsequent draws: sum first pair + drawn card on P1's half
                             p1_viewing_pair <= 1'b0;
                             pmod_card_val   <= raw_card_a;
                             pmod_blank      <= 1'b0;
@@ -248,13 +230,12 @@ module blackjack_fsm #(
                             end
                         end
                     end else if (stand_pulse) begin
-                        // Stay: lock P1 total, blank Pmod display, 1 beep, 2-second blank pause
                         p1_viewing_pair <= 1'b0;
                         p1_locked       <= 1'b1;
                         p1_locked_total <= p1_live_total;
                         pmod_blank      <= 1'b1;
                         pause_cnt       <= 28'd0;
-                        sound_code      <= 2'b01; // 1 beep for P1 turn end
+                        sound_code      <= 2'b01; 
                         sound_trig      <= 1'b1;
                     end
                 end
@@ -301,12 +282,11 @@ module blackjack_fsm #(
                             end
                         end
                     end else if (stand_pulse) begin
-                        // Stay: lock P2 total, blank Pmod display, distinct game-over sound
                         p2_viewing_pair <= 1'b0;
                         p2_locked       <= 1'b1;
                         p2_locked_total <= p2_live_total;
                         pmod_blank      <= 1'b1;
-                        sound_code      <= 2'b10; // Distinct sound for game ended
+                        sound_code      <= 2'b10;
                         sound_trig      <= 1'b1;
                     end
                 end

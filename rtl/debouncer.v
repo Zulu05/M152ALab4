@@ -1,5 +1,5 @@
 module debouncer #(
-    parameter MAX_COUNT = 20'd1_000_000 // 10ms at 100MHz
+    parameter MAX_COUNT = 20'd1_000_000 
 )(
     input  wire clk,
     input  wire noisy_in,
@@ -9,12 +9,12 @@ module debouncer #(
     reg [1:0] sync_reg = 2'b00;
     reg [19:0] counter = 20'd0;
 
-    // 2-stage synchronizer to prevent metastability
+    
     always @(posedge clk) begin
         sync_reg <= {sync_reg[0], noisy_in};
     end
 
-    // Debounce timer
+    
     always @(posedge clk) begin
         if (sync_reg[1] == clean_out) begin
             counter <= 20'd0;

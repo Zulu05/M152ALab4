@@ -1,11 +1,11 @@
 `timescale 1ns / 1ps
 
 module keypad_scanner #(
-    parameter integer DEBOUNCE_TICKS = 20, // 20 ms at 1 kHz clk_scan
-    parameter [1:0]   DRAW_ROW       = 2'd3, // Row index (0..3) where key D is located
-    parameter [1:0]   DRAW_COL       = 2'd3, // Col index (0..3) where key D is located
-    parameter [1:0]   STAY_ROW       = 2'd2, // Row index (0..3) where key C is located
-    parameter [1:0]   STAY_COL       = 2'd3  // Col index (0..3) where key C is located
+    parameter integer DEBOUNCE_TICKS = 20, 
+    parameter [1:0]   DRAW_ROW       = 2'd3,
+    parameter [1:0]   DRAW_COL       = 2'd3, 
+    parameter [1:0]   STAY_ROW       = 2'd2,
+    parameter [1:0]   STAY_COL       = 2'd3  
 )(
     input  wire       clk,
     input  wire       clk_scan,
@@ -17,7 +17,7 @@ module keypad_scanner #(
 );
 
     reg [1:0] scan_row;
-    reg       sample_phase; // 0 = drive row & let settle, 1 = sample col
+    reg       sample_phase; 
 
     reg hit_raw_scan;
     reg stand_raw_scan;
@@ -33,7 +33,6 @@ module keypad_scanner #(
     reg hit_sync_0, hit_sync_1, hit_prev;
     reg stand_sync_0, stand_sync_1, stand_prev;
 
-    // Active-low row drive for current scan_row
     always @(*) begin
         case (scan_row)
             2'd0:    row = 4'b1110;
@@ -44,7 +43,6 @@ module keypad_scanner #(
         endcase
     end
 
-    // Scan & debounce on clk_scan
     always @(posedge clk_scan or posedge rst) begin
         if (rst) begin
             scan_row         <= 2'd0;
@@ -71,7 +69,6 @@ module keypad_scanner #(
                 scan_row     <= scan_row + 2'd1;
             end
 
-            // Debounce Draw (hit_pulse)
             if (hit_raw_scan != hit_db_sync_q) begin
                 hit_db_sync_q <= hit_raw_scan;
                 hit_db_cnt    <= 8'd0;
@@ -81,7 +78,6 @@ module keypad_scanner #(
                 hit_clean_scan <= hit_db_sync_q;
             end
 
-            // Debounce Stay (stand_pulse)
             if (stand_raw_scan != stand_db_sync_q) begin
                 stand_db_sync_q <= stand_raw_scan;
                 stand_db_cnt    <= 8'd0;
@@ -93,7 +89,6 @@ module keypad_scanner #(
         end
     end
 
-    // Synchronize into system clk domain and generate single-cycle pulses
     always @(posedge clk or posedge rst) begin
         if (rst) begin
             hit_sync_0  <= 1'b0;

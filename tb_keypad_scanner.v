@@ -10,16 +10,13 @@ module tb_keypad_scanner;
     wire       hit_pulse;
     wire       stand_pulse;
 
-    // Simulated key press flags in testbench
-    reg key1_pressed; // Row 0, Col 0 -> Hit
-    reg key2_pressed; // Row 0, Col 1 -> Stand
+    reg key1_pressed; 
+    reg key2_pressed;
 
-    // Model pull-ups on columns and active-low switch closure on Row 0 (row[0] == 0)
     wire col0_drive = (key1_pressed && (row[0] == 1'b0)) ? 1'b0 : 1'b1;
     wire col1_drive = (key2_pressed && (row[0] == 1'b0)) ? 1'b0 : 1'b1;
     assign col = {1'b1, 1'b1, col1_drive, col0_drive};
 
-    // Use a small DEBOUNCE_TICKS (3 scan cycles) for fast simulation
     keypad_scanner #(.DEBOUNCE_TICKS(3)) uut (
         .clk(clk),
         .clk_scan(clk_scan),
@@ -30,13 +27,11 @@ module tb_keypad_scanner;
         .stand_pulse(stand_pulse)
     );
 
-    // 100 MHz system clock (10 ns period)
     initial begin
         clk = 1'b0;
         forever #5 clk = ~clk;
     end
 
-    // 1 kHz scan clock (1 ms = 1,000,000 ns period -> 500,000 ns half-period)
     initial begin
         clk_scan = 1'b0;
         forever #500_000 clk_scan = ~clk_scan;
@@ -60,12 +55,10 @@ module tb_keypad_scanner;
         key1_pressed = 1'b0;
         key2_pressed = 1'b0;
 
-        // Hold reset for 3 scan cycles
         repeat (3) @(posedge clk_scan);
         rst = 1'b0;
         repeat (4) @(posedge clk_scan);
 
-        // Test 1: Press and hold Key '1' (Hit) for 20 ms
         key1_pressed = 1'b1;
         repeat (20) @(posedge clk_scan);
         if (hit_pulse_count != 1) begin
@@ -73,11 +66,9 @@ module tb_keypad_scanner;
             $fatal;
         end
 
-        // Release Key '1'
         key1_pressed = 1'b0;
         repeat (10) @(posedge clk_scan);
 
-        // Test 2: Press and hold Key '2' (Stand) for 20 ms
         key2_pressed = 1'b1;
         repeat (20) @(posedge clk_scan);
         if (stand_pulse_count != 1) begin
@@ -85,7 +76,6 @@ module tb_keypad_scanner;
             $fatal;
         end
 
-        // Release Key '2'
         key2_pressed = 1'b0;
         repeat (10) @(posedge clk_scan);
 

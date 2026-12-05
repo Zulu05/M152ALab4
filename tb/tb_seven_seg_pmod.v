@@ -16,7 +16,6 @@ module tb_seven_seg_pmod;
         .pmod_cat(pmod_cat)
     );
 
-    // 1 kHz clock (500,000 ns half-period)
     initial begin
         clk_1khz = 1'b0;
         forever #500_000 clk_1khz = ~clk_1khz;
@@ -29,7 +28,6 @@ module tb_seven_seg_pmod;
         repeat (2) @(posedge clk_1khz);
         rst = 1'b0;
 
-        // 1. No card drawn (0) -> both digits blank (7'b0000000)
         card_val = 4'd0;
         repeat (2) @(posedge clk_1khz);
         #1;
@@ -38,17 +36,15 @@ module tb_seven_seg_pmod;
             $fatal;
         end
 
-        // 2. Single digit card (e.g., 7 -> "07")
         card_val = 4'd7;
-        @(posedge clk_1khz); #1; // check current active digit
-        @(posedge clk_1khz); #1; // check toggled digit
+        @(posedge clk_1khz); #1; 
+        @(posedge clk_1khz); #1; 
         if (!((pmod_cat == 1'b1 && pmod_seg == 7'b0111111) ||
               (pmod_cat == 1'b0 && pmod_seg == 7'b0000111))) begin
             $display("FAIL: unexpected segment output for card_val=7: cat=%b seg=%b", pmod_cat, pmod_seg);
             $fatal;
         end
 
-        // 3. King (13 -> "13")
         card_val = 4'd13;
         repeat (4) @(posedge clk_1khz);
 

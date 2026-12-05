@@ -6,20 +6,20 @@ module seven_seg_internal #(
     input  wire       clk,
     input  wire       clk_1khz,
     input  wire       rst,
-    input  wire [5:0] left_val,        // P2 total (or card 1 on first draw)
-    input  wire [5:0] right_val,       // P1 total (or card 2 on first draw)
-    input  wire       first_draw_view, // Show both cards as 01..13 when 1
+    input  wire [5:0] left_val,       
+    input  wire [5:0] right_val,      
+    input  wire       first_draw_view, 
     input  wire       show_left,
     input  wire       show_right,
     input  wire       blank_all,
     input  wire       flash_left,
     input  wire       flash_right,
-    output reg  [6:0] seg,             // Active-low {g, f, e, d, c, b, a}
-    output reg  [3:0] an               // Active-low AN3..AN0
+    output reg  [6:0] seg,             
+    output reg  [3:0] an              
 );
 
     localparam [3:0] BLANK = 4'd15;
-    localparam integer BLINK_HALF_PERIOD = CLK_FREQ / 4; // ~2 Hz blink
+    localparam integer BLINK_HALF_PERIOD = CLK_FREQ / 4;
 
     reg [26:0] blink_cnt;
     reg        blink_on;
@@ -40,10 +40,6 @@ module seven_seg_internal #(
         end
     end
 
-//    wire [3:0] left_tens  = first_draw_view ? (left_val / 5'd10)  : (left_val / 5'd10);
-//    wire [3:0] left_ones  = first_draw_view ? (left_val % 5'd10)  : (left_val % 5'd10);
-//    wire [3:0] right_tens = first_draw_view ? (right_val / 5'd10) : (right_val / 5'd10);
-//    wire [3:0] right_ones = first_draw_view ? (right_val % 5'd10) : (right_val % 5'd10);
     wire [3:0] left_tens  = left_val / 6'd10;
     wire [3:0] left_ones  = left_val % 6'd10;
     wire [3:0] right_tens = right_val / 6'd10;

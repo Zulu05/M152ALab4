@@ -5,8 +5,8 @@ module seven_seg_pmod (
     input  wire       rst,
     input  wire [3:0] card_val,
     input  wire       blank,
-    output reg  [6:0] pmod_seg, // {g, f, e, d, c, b, a}, active-high
-    output reg        pmod_cat  // 0 = right digit, 1 = left digit
+    output reg  [6:0] pmod_seg, 
+    output reg        pmod_cat  
 );
 
     localparam [3:0] BLANK = 4'd15;

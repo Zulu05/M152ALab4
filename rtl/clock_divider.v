@@ -1,5 +1,5 @@
 module clock_divider #(
-    parameter HALF_PERIOD = 16'd50_000 // 100MHz / (2 * 50,000) = 1kHz
+    parameter HALF_PERIOD = 16'd50_000 
 )(
     input  wire clk,
     input  wire rst,

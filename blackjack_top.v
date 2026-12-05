@@ -1,24 +1,18 @@
 module blackjack_top (
     input  wire       clk,
-    input  wire       btnC,      // center button: synchronous reset
-    input  wire [3:0] sw,        // rightmost 4 switches: active player's aces (0=1, 1=11)
+    input  wire       btnC,      
+    input  wire [3:0] sw,        
+    output wire [5:0] LEDs,      
 
-    // internal LEDs
-    output wire [5:0] LEDs,      // LEDs[3:0]: active player's aces, LEDs[4]: P1 turn, LEDs[5]: P2 turn
-
-    // internal 4-digit 7-seg display
     output wire [6:0] seg,
     output wire [3:0] an,
 
-    // PMOD 1: 4x4 keypad
     output wire [3:0] kp_row,
     input  wire [3:0] kp_col,
 
-    // PMOD 2: 2-digit 7-seg display
     output wire [6:0] pmod_seg,
     output wire       pmod_cat,
 
-    // PMOD 3 / JXADC top row: speaker
     output wire       audio_out,
     output wire       amp_gain,
     output wire       amp_sd

@@ -46,7 +46,7 @@ module pwm_audio #(
                 tone_counter <= 19'd0;
             end else if (playing) begin
                 case (active_sound)
-                    // 1 beep when Player 1 ends turn
+                    
                     SND_P1_END: begin
                         current_half_period <= HALF_A5;
                         if (dur_counter >= DUR_200MS) begin
@@ -56,7 +56,7 @@ module pwm_audio #(
                         end
                     end
 
-                    // Distinct 3-note chime when game ends
+                    
                     SND_GAME_END: begin
                         case (note_step)
                             2'd0: begin
